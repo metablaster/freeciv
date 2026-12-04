@@ -1047,6 +1047,8 @@ static void dai_military_defend(struct ai_type *ait, struct player *pplayer,
         UNIT_LOG(LOG_DEBUG, punit, "go defend successful");
         def_ai_unit_data(punit, ait)->done = TRUE;
       } else {
+        /* Move to defend city */
+        UNIT_LOG(LOG_VERBOSE, punit, "LOG: move to defend city");
         (void) dai_gothere(ait, pplayer, punit, pcity->tile);
       }
     } else {

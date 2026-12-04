@@ -298,9 +298,21 @@ static inline bool pf_normal_node_init(struct pf_normal_map *pfnm,
   if (TILE_UNKNOWN != node_known_type) {
     bool can_disembark;
 
+    /* Tile ownership change can make a military unit find itself on
+     * tile whose new owner is neither ally nor enemy.
+     * therefore that unit should leave */
+    bool is_stuck = FALSE;
+
+    if (tile_owner(params->start_tile) != nullptr) {
+      enum diplstate_type type = player_diplstate_get(
+        tile_owner(params->start_tile), params->owner)->type;
+      is_stuck = type == DS_NO_CONTACT || type == DS_PEACE || type == DS_CEASEFIRE;
+    }
+
     /* Test if we can invade tile. */
     if (!utype_has_flag(params->utype, UTYF_CIVILIAN)
-        && !player_can_invade_tile(params->owner, ptile)) {
+        && !player_can_invade_tile(params->owner, ptile)
+        && !is_stuck) {
       /* Maybe overwrite node behavior. */
       if (params->start_tile != ptile) {
         node->behavior = TB_IGNORE;

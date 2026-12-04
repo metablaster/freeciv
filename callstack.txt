@@ -1,0 +1,67 @@
+Callstack:
+
+./freeciv-server -l ~/path/to/freeciv/build/debug.log -f ~/.freeciv/saves/continue.sav.xz -d d:advgoto:unittools:daiunit:daitools:unithand:actions
+
+run client, connect to localhost and end turn
+
+ai->funcs.unit_move = dai_unit_move_or_attack
+
+...
+
+dai_military_defend (daiunit.c 1015)
+dai_gothere (daitools.c 1052)
+dai_unit_goto (daitools.c 273)
+dai_unit_goto_constrained (daitools.c 607)
+adv_follow_path (daitools.c 407) - path is found with fix in (path_finding.c 304)
+adv_unit_execute_path (advgoto.c 64)
+
+CALL_PLR_AI_FUNC(unit_move, unit_owner(punit), punit, ptile, path, i); (advgoto 134)
+- "unit_move" is pointer to dai_unit_move_or_attack ...
+
+dai_unit_move_or_attack (daitools.c 1093)
+dai_unit_move (daitools.c 1099) - because path is found it's move, not attack
+is_action_enabled_unit_on_tile(nmap, ACTION_UNIT_MOVE2, punit, ptile, nullptr) {...}
+- this is false therefore: paction = action_by_number(ACTION_UNIT_MOVE3);
+
+Failed branch 1: ACTION_UNIT_MOVE2
+- is_action_enabled_unit_on_tile (actions.c 3353)
+- is_action_enabled_unit_on_tile_full (actions.c 3293)
+- unit_can_do_action (actions.c 3323)
+- utype_can_do_action (unittype.c 397) BV_ISSET returns FALSE and branch fails
+
+Continues on branch 2: paction = action_by_number(ACTION_UNIT_MOVE3)
+- return FALSE at the end and the branch fails (daitools.c 1303)
+
+One of those 2 branches must succeed.
+
+
+Log output:
+
+search string in debug.log (unit location): 94,51
+Log entries prefixed with "LOG:" correspond to the callstack
+
+5: [T273 - 2026/12/04 19:56:19] in dai_manage_unit() [../ai/default/daiunit.c::2842]: Swedish Phalanx(1486) Fortified (94,51)->(-1,-1){-1 0} recruit unit for the military
+5: [T273 - 2026/12/04 19:56:19] in look_for_charge() [../ai/default/daiunit.c::886]: Swedish Phalanx(1486) Fortified (94,51)->(-1,-1){-1 0} look_for_charge(), best_def=-1, type= (-1, -1)
+5: [T273 - 2026/12/04 19:56:19] in find_something_to_kill() [../ai/default/daiunit.c::1586]: Swedish Phalanx(1486) Fortified (94,51)->(-1,-1){-1 0} find_something_to_kill(): with boat Trireme@(110, 67) -> Wien@(84, 73) (go_by_boat = 1, move_time = 26, want = 0,000000, best = 0,000000)
+
+<snip>
+
+5: [T273 - 2026/12/04 19:56:19] in find_something_to_kill() [../ai/default/daiunit.c::1586]: Swedish Phalanx(1486) Fortified (94,51)->(-1,-1){-1 0} find_something_to_kill(): with boat Trireme@(110, 67) -> Hat Yai@(71, 137) (go_by_boat = 0, move_time = 40, want = 0,000000, best = 0,000000)
+5: [T273 - 2026/12/04 19:56:19] in dai_military_attack() [../ai/default/daiunit.c::1935]: Swedish Phalanx(1486) Fortified (94,51)->(-1,-1){-1 0} fstk didn't find us a worthy target!
+5: [T273 - 2026/12/04 19:56:19] in dai_military_attack() [../ai/default/daiunit.c::1965]: Swedish Phalanx(1486) Fortified (94,51)->(86,33){-1 0} nothing to do - no more exploring either
+5: [T273 - 2026/12/04 19:56:19] in dai_military_attack() [../ai/default/daiunit.c::1976]: Swedish Phalanx(1486) Fortified (94,51)->(86,33){-1 0} attack: giving up unit to defense
+5: [T273 - 2026/12/04 19:56:19] in dai_military_defend() [../ai/default/daiunit.c::1045]: Swedish Phalanx(1486) Fortified (94,51)->(86,33){-1 0} go to defend Linköping
+4: [T273 - 2026/12/04 19:56:19] in dai_military_defend() [../ai/default/daiunit.c::1051]: Swedish Phalanx(1486) Fortified (94,51)->(86,33){-1 0} LOG: move to defend city
+5: [T273 - 2026/12/04 19:56:19] in dai_gothere_bodyguard() [../ai/default/daitools.c::216]: Swedish Phalanx(1486) Fortified (94,51)->(86,33){-1 0} want bodyguard @(104, 62) danger=600, my_def=300
+5: [T273 - 2026/12/04 19:56:19] in dai_gothere() [../ai/default/daitools.c::272]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} Walking to (104,62)
+4: [T273 - 2026/12/04 19:56:19] in dai_gothere() [../ai/default/daitools.c::273]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} LOG: walking
+5: [T273 - 2026/12/04 19:56:19] in dai_unit_goto() [../ai/default/daitools.c::607]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} dai_unit_goto() to 104,62
+4: [T273 - 2026/12/04 19:56:19] in dai_unit_goto() [../ai/default/daitools.c::610]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} LOG: goto constrained
+5: [T273 - 2026/12/04 19:56:19] in dai_unit_goto_constrained() [../ai/default/daitools.c::387]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} constrained goto to 104,62
+5: [T273 - 2026/12/04 19:56:19] in dai_log_path() [../ai/default/daitools.c::365]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} path L=12 T=6(7) MC=40 EC=55518 CC=2954548
+5: [T273 - 2026/12/04 19:56:19] in dai_unit_goto_constrained() [../ai/default/daitools.c::408]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} constrained goto: following path.
+4: [T273 - 2026/12/04 19:56:19] in dai_unit_goto_constrained() [../ai/default/daitools.c::409]: Swedish Phalanx(1486) Fortified (94,51)->(104,62){-1 0} LOG: following path
+4: [T273 - 2026/12/04 19:56:19] in adv_follow_path() [../server/advisors/advgoto.c::63]: Swedish Phalanx(1486) Goto (94,51)->(104,62){-1 0} LOG: execute path
+4: [T273 - 2026/12/04 19:56:19] in adv_unit_execute_path() [../server/advisors/advgoto.c::133]: Swedish Phalanx(1486) Goto (94,51)->(104,62){-1 0} LOG: call unit_move pointer
+5: [T273 - 2026/12/04 19:56:19] in dai_unit_move_or_attack() [../ai/default/daitools.c::1103]: Swedish Phalanx(1486) Goto (94,51)->(104,62){-1 0} LOG: dai_unit_move
+5: [T273 - 2026/12/04 19:56:19] in is_action_enabled_unit_on_tile_full() [../common/actions.c::3325]: LOG: Unit can't do wanted action

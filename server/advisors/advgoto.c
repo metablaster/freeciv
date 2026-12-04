@@ -60,6 +60,7 @@ bool adv_follow_path(struct unit *punit, struct pf_path *path,
 
   punit->goto_tile = ptile;
   unit_activity_handling(punit, ACTIVITY_GOTO, ACTION_NONE);
+  UNIT_LOG(LOG_VERBOSE, punit, "LOG: execute path");
   alive = adv_unit_execute_path(punit, path);
 
   if (alive) {
@@ -129,6 +130,7 @@ bool adv_unit_execute_path(struct unit *punit, struct pf_path *path)
      */
 
     if (is_plr_ai) {
+      UNIT_LOG(LOG_VERBOSE, punit, "LOG: call unit_move pointer");
       CALL_PLR_AI_FUNC(unit_move, unit_owner(punit), punit, ptile, path, i);
     } else {
       (void) adv_unit_move(punit, ptile);
@@ -140,6 +142,7 @@ bool adv_unit_execute_path(struct unit *punit, struct pf_path *path)
 
     if (!same_pos(unit_tile(punit), ptile) || punit->moves_left <= 0) {
       /* Stopped (or maybe fought) or ran out of moves */
+      UNIT_LOG(LOG_DEBUG, punit, "LOG: Stopped (or maybe fought) or ran out of moves");
       return TRUE;
     }
   }

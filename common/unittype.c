@@ -357,6 +357,7 @@ static void unit_can_act_cache_set(struct unit_type *putype)
   /* See if the unit type can do an action controlled by generalized action
    * enablers */
   action_enablers_iterate(enabler) {
+    /* Probable cause is here somewhere, likely ACTION_HOSTILE */
     const struct action *paction = enabler_get_action(enabler);
     action_id act_id = action_id(paction);
 
@@ -399,6 +400,10 @@ bool utype_can_do_action(const struct unit_type *putype,
   fc_assert_ret_val(putype, FALSE);
   fc_assert_ret_val(act_id >= 0 && act_id < ACTION_AND_FAKES, FALSE);
 
+  /* It's not set here so the return is FALSE
+   * however setting this manually does not fix it because of enabler
+   * does not allow it, see unit_can_act_cache_set()
+   */
   return BV_ISSET(unit_can_act_cache[act_id], utype_index(putype));
 }
 

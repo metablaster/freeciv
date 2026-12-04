@@ -256,8 +256,8 @@ bool dai_gothere(struct ai_type *ait, struct player *pplayer,
   /* FIXME: If bodyguard is _really_ necessary, don't go anywhere */
   bg_needed = dai_gothere_bodyguard(ait, punit, dest_tile);
 
-  if (unit_transported(punit)
-      || !goto_is_sane(punit, dest_tile)) {
+  /* Removed !goto_is_sane because unit doesn't need a boat */
+  if (unit_transported(punit)) {
     /* Must go by boat, call an aiferryboat function */
     if (!aiferry_gobyboat(ait, pplayer, punit, dest_tile,
                           bg_needed)) {
@@ -270,6 +270,7 @@ bool dai_gothere(struct ai_type *ait, struct player *pplayer,
   if (goto_is_sane(punit, dest_tile) && punit->moves_left > 0) {
     punit->goto_tile = dest_tile;
     UNIT_LOG(LOGLEVEL_GOTHERE, punit, "Walking to (%d,%d)", TILE_XY(dest_tile));
+    UNIT_LOG(LOG_VERBOSE, punit, "LOG: walking");
     if (!dai_unit_goto(ait, punit, dest_tile)) {
       /* Died */
       return FALSE;
@@ -389,12 +390,7 @@ bool dai_unit_goto_constrained(struct ai_type *ait, struct unit *punit,
     /* Was not an error in previous versions but now is dubious... */
     UNIT_LOG(LOG_DEBUG, punit, "constrained goto: already there!");
     send_unit_info(nullptr, punit);
-
-    return TRUE;
-  } else if (!goto_is_sane(punit, ptile)) { /* FIXME: why do we check it? */
-    UNIT_LOG(LOG_DEBUG, punit, "constrained goto: 'insane' goto!");
-    punit->activity = ACTIVITY_IDLE;
-    send_unit_info(nullptr, punit);
+    /* TODO: Removed goto_is_sane temporarily */
 
     return TRUE;
   } else if (punit->moves_left == 0) {
@@ -410,6 +406,7 @@ bool dai_unit_goto_constrained(struct ai_type *ait, struct unit *punit,
   if (path) {
     dai_log_path(punit, path, parameter);
     UNIT_LOG(LOG_DEBUG, punit, "constrained goto: following path.");
+    UNIT_LOG(LOG_VERBOSE, punit, "LOG: following path");
     alive = adv_follow_path(punit, path, ptile);
   } else {
     UNIT_LOG(LOG_DEBUG, punit, "no path to destination");
@@ -610,6 +607,7 @@ bool dai_unit_goto(struct ai_type *ait, struct unit *punit, struct tile *ptile)
   UNIT_LOG(LOG_DEBUG, punit, "dai_unit_goto() to %d,%d", TILE_XY(ptile));
   dai_fill_unit_param(ait, &parameter, &risk_cost, punit, ptile);
 
+  UNIT_LOG(LOG_VERBOSE, punit, "LOG: goto constrained");
   return dai_unit_goto_constrained(ait, punit, ptile, &parameter);
 }
 
@@ -1102,6 +1100,7 @@ void dai_unit_move_or_attack(struct ai_type *ait, struct unit *punit,
   if (step == path->length - 1) {
     (void) dai_unit_attack(ait, punit, ptile);
   } else {
+    UNIT_LOG(LOG_DEBUG, punit, "LOG: dai_unit_move");
     (void) dai_unit_move(ait, punit, ptile);
   }
 }
@@ -1238,6 +1237,9 @@ bool dai_unit_move(struct ai_type *ait, struct unit *punit, struct tile *ptile)
     paction = action_by_number(ACTION_UNIT_MOVE2);
   } else {
     /* "Unit Move 3". */
+    /* This is selected action for stuck unit because
+     * is_action_enabled_unit_on_tile returns false */
+    UNIT_LOG(LOG_DEBUG, punit, "LOG: ACTION_UNIT_MOVE3");
     paction = action_by_number(ACTION_UNIT_MOVE3);
   }
 

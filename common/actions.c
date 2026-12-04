@@ -3321,6 +3321,8 @@ is_action_enabled_unit_on_tile_full(const struct civ_map *nmap,
   fc_assert_ret_val(actor_tile, FALSE);
 
   if (!unit_can_do_action(actor_unit, wanted_action)) {
+    /* It fails here, see into unit_can_do_action() */
+    log_debug("LOG: Unit can't do wanted action");
     /* No point in continuing. */
     return FALSE;
   }
